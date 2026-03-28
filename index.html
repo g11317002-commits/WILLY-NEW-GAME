@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 國際美食交流營</title>
+
+<style>
+/* ===== 全域 ===== */
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ===== 遊戲區 ===== */
+#gameContainer {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: white;
+  font-size: 24px;
+}
+
+/* ===== 表單遮罩 ===== */
+.form-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+/* ===== 表單卡片 ===== */
+.form-card {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  width: 320px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  animation: fadeIn 0.4s ease;
+}
+
+.form-card h2 {
+  margin-bottom: 20px;
+  text-align: center;
+  color: #333;
+}
+
+.form-card label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.form-card input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+.form-card button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.form-card button:hover {
+  opacity: 0.9;
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 24px;
+  border-radius: 10px;
+  color: white;
+  font-weight: bold;
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 1000;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+.toast.success {
+  background: #4CAF50;
+}
+
+.toast.error {
+  background: #f44336;
+}
+
+/* ===== 動畫 ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.hidden {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== 表單 ===== -->
+<div class="form-overlay" id="formOverlay">
+  <div class="form-card">
+    <h2>🎮 開始遊戲</h2>
+    <form id="playerForm">
+      <div>
+        <label for="playerName">姓名</label>
+        <input type="text" id="playerName" placeholder="請輸入姓名" required>
+      </div>
+      <div>
+        <label for="playerEmail">Email</label>
+        <input type="email" id="playerEmail" placeholder="請輸入 Email" required>
+      </div>
+      <button type="submit">開始 START</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 遊戲區 ===== -->
+<div id="gameContainer">
+  🎯 遊戲已開始！（這裡放你的遊戲）
+</div>
+
+<!-- ===== Toast ===== -->
+<div id="toast" class="toast"></div>
+
+<script>
+let playerName = '';
+let playerEmail = '';
+
+/* ===== 表單提交 ===== */
+document.getElementById('playerForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  playerName = document.getElementById('playerName').value.trim();
+  playerEmail = document.getElementById('playerEmail').value.trim();
+
+  if (!playerName || !playerEmail) return;
+
+  document.getElementById('formOverlay').classList.add('hidden');
+  document.getElementById('gameContainer').style.display = 'flex';
+
+  await sendLog({
+    event: 'game_start',
+    player: playerName
+  });
+});
+
+/* ===== 核心：送資料到 Vercel ===== */
+async function sendLog(logData) {
+  try {
+    const payload = {
+      name: playerName,
+      email: playerEmail,
+      log: typeof logData === 'object'
+        ? JSON.stringify(logData)
+        : logData
+    };
+
+    const response = await fetch('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+
+    if (result.status === 'success') {
+      showToast('記錄已儲存', 'success');
+      return true;
+    } else {
+      showToast('儲存失敗', 'error');
+      return false;
+    }
+
+  } catch (error) {
+    console.error('sendLog error:', error);
+    showToast('儲存失敗', 'error');
+    return false;
+  }
+}
+
+/* ===== Toast ===== */
+function showToast(message, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast ' + type + ' show';
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
+/* ===== 測試用：模擬遊戲事件 ===== */
+function testGameFlow() {
+  sendLog({ event: 'move', cell: 1 });
+  sendLog({ event: 'move', cell: 2 });
+  sendLog({ event: 'game_end', winner: 'player' });
+}
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 國際美食交流營</title>
+
+<style>
+/* ===== 全域 ===== */
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ===== 遊戲區 ===== */
+#gameContainer {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: white;
+  font-size: 24px;
+}
+
+/* ===== 表單遮罩 ===== */
+.form-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+/* ===== 表單卡片 ===== */
+.form-card {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  width: 320px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  animation: fadeIn 0.4s ease;
+}
+
+.form-card h2 {
+  margin-bottom: 20px;
+  text-align: center;
+  color: #333;
+}
+
+.form-card label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.form-card input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+.form-card button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.form-card button:hover {
+  opacity: 0.9;
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 24px;
+  border-radius: 10px;
+  color: white;
+  font-weight: bold;
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 1000;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+.toast.success {
+  background: #4CAF50;
+}
+
+.toast.error {
+  background: #f44336;
+}
+
+/* ===== 動畫 ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.hidden {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== 表單 ===== -->
+<div class="form-overlay" id="formOverlay">
+  <div class="form-card">
+    <h2>🎮 開始遊戲</h2>
+    <form id="playerForm">
+      <div>
+        <label for="playerName">姓名</label>
+        <input type="text" id="playerName" placeholder="請輸入姓名" required>
+      </div>
+      <div>
+        <label for="playerEmail">Email</label>
+        <input type="email" id="playerEmail" placeholder="請輸入 Email" required>
+      </div>
+      <button type="submit">開始 START</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 遊戲區 ===== -->
+<div id="gameContainer">
+  🎯 遊戲已開始！（這裡放你的遊戲）
+</div>
+
+<!-- ===== Toast ===== -->
+<div id="toast" class="toast"></div>
+
+<script>
+let playerName = '';
+let playerEmail = '';
+
+/* ===== 表單提交 ===== */
+document.getElementById('playerForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  playerName = document.getElementById('playerName').value.trim();
+  playerEmail = document.getElementById('playerEmail').value.trim();
+
+  if (!playerName || !playerEmail) return;
+
+  document.getElementById('formOverlay').classList.add('hidden');
+  document.getElementById('gameContainer').style.display = 'flex';
+
+  await sendLog({
+    event: 'game_start',
+    player: playerName
+  });
+});
+
+/* ===== 核心：送資料到 Vercel ===== */
+async function sendLog(logData) {
+  try {
+    const payload = {
+      name: playerName,
+      email: playerEmail,
+      log: typeof logData === 'object'
+        ? JSON.stringify(logData)
+        : logData
+    };
+
+    const response = await fetch('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+
+    if (result.status === 'success') {
+      showToast('記錄已儲存', 'success');
+      return true;
+    } else {
+      showToast('儲存失敗', 'error');
+      return false;
+    }
+
+  } catch (error) {
+    console.error('sendLog error:', error);
+    showToast('儲存失敗', 'error');
+    return false;
+  }
+}
+
+/* ===== Toast ===== */
+function showToast(message, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast ' + type + ' show';
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
+/* ===== 測試用：模擬遊戲事件 ===== */
+function testGameFlow() {
+  sendLog({ event: 'move', cell: 1 });
+  sendLog({ event: 'move', cell: 2 });
+  sendLog({ event: 'game_end', winner: 'player' });
+}
+</script>
+
+</body>
+</html>
